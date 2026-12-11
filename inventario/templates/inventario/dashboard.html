@@ -1,0 +1,619 @@
+{% extends "inventario/base_erp.html" %}
+
+{% block title %}Tablero Predictivo | Inventario & Ventas IA{% endblock %}
+
+{% block control_panel %}
+<div class="bg-white border-b border-[#DEE2E6] px-4 sm:px-6 py-2.5">
+    <div class="max-w-[1440px] mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+            <form action="{% url 'recalcular_todo' %}" method="post" class="inline">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="/">
+                <button type="submit" class="erp-btn-primary px-3 py-1.5 rounded text-xs font-semibold uppercase tracking-wide shadow-sm transition">
+                    Recalcular Modelos IA
+                </button>
+            </form>
+            <a href="{% url 'producto_create' %}" class="px-3 py-1.5 rounded text-xs font-medium border border-[#CED4DA] bg-white hover:bg-slate-50 text-slate-700 transition">
+                Nuevo Producto
+            </a>
+            <div class="flex items-center gap-1.5 text-sm text-slate-600 pl-1">
+                <span class="text-[#017E84] font-medium">Inventario</span>
+                <span class="text-slate-400">/</span>
+                <span class="font-semibold text-slate-800">Tablero Predictivo de Demanda</span>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center border border-[#CED4DA] rounded bg-white px-2.5 py-1 focus-within:border-[#714B67] min-w-[220px]">
+                <svg class="w-3.5 h-3.5 text-slate-400 mr-2 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
+                </svg>
+                <input id="erp-search" type="text" placeholder="Buscar SKU o producto..." oninput="filtrarProductos()" class="w-full text-xs focus:outline-none bg-transparent">
+            </div>
+
+            <div class="inline-flex rounded border border-[#CED4DA] overflow-hidden bg-white text-xs">
+                <button type="button" onclick="setFiltroEstado('ALL')" id="filt-all" class="filtro-btn px-2.5 py-1 bg-[#714B67] text-white font-medium">Todos</button>
+                <button type="button" onclick="setFiltroEstado('Óptimo')" id="filt-optimo" class="filtro-btn px-2.5 py-1 text-slate-600 hover:bg-slate-50 border-l border-[#DEE2E6]">Óptimo</button>
+                <button type="button" onclick="setFiltroEstado('En Punto de Reorden')" id="filt-reorden" class="filtro-btn px-2.5 py-1 text-slate-600 hover:bg-slate-50 border-l border-[#DEE2E6]">Reorden</button>
+                <button type="button" onclick="setFiltroEstado('Crítico')" id="filt-critico" class="filtro-btn px-2.5 py-1 text-slate-600 hover:bg-slate-50 border-l border-[#DEE2E6]">Crítico</button>
+            </div>
+
+            <div class="inline-flex rounded border border-[#CED4DA] overflow-hidden bg-white">
+                <button type="button" onclick="cambiarVista('list')" id="btn-vista-list" class="p-1.5 bg-slate-100 text-[#714B67]" title="Vista Lista">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+                <button type="button" onclick="cambiarVista('kanban')" id="btn-vista-kanban" class="p-1.5 text-slate-500 hover:bg-slate-50 border-l border-[#DEE2E6]" title="Vista Kanban">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 5h6v6H4V5zm10 0h6v6h-6V5zM4 15h6v4H4v-4zm10 0h6v4h-6v-4z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- KPI Ribbon -->
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+    <a href="{% url 'productos_list' %}" class="erp-sheet p-3.5 flex items-center gap-3.5 hover:border-[#714B67] transition">
+        <div class="w-10 h-10 rounded flex items-center justify-center bg-[#714B67]/10 text-[#714B67] shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"/>
+            </svg>
+        </div>
+        <div>
+            <p class="text-[11px] font-semibold uppercase text-slate-500">Artículos Activos</p>
+            <p class="text-xl font-bold text-slate-800">{{ resumen.total_productos }} <span class="text-xs font-normal text-slate-400">líneas POS</span></p>
+        </div>
+    </a>
+
+    <a href="{% url 'movimientos_list' %}" class="erp-sheet p-3.5 flex items-center gap-3.5 hover:border-[#017E84] transition">
+        <div class="w-10 h-10 rounded flex items-center justify-center bg-[#017E84]/10 text-[#017E84] shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/>
+            </svg>
+        </div>
+        <div>
+            <p class="text-[11px] font-semibold uppercase text-slate-500">Stock Físico Total</p>
+            <p class="text-xl font-bold text-slate-800">{{ resumen.stock_total }} <span class="text-xs font-normal text-slate-400">unidades</span></p>
+        </div>
+    </a>
+
+    <div class="erp-sheet p-3.5 flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded flex items-center justify-center bg-amber-100 text-amber-700 shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+            </svg>
+        </div>
+        <div>
+            <p class="text-[11px] font-semibold uppercase text-slate-500">Órdenes Sugeridas</p>
+            <div class="flex items-baseline gap-2.5">
+                <span class="text-xl font-bold text-rose-600">{{ resumen.alertas_criticas }}</span>
+                <span class="text-[11px] font-medium text-rose-600">Críticos</span>
+                <span class="text-xl font-bold text-amber-600">{{ resumen.alertas_reorden }}</span>
+                <span class="text-[11px] font-medium text-amber-600">Reorden</span>
+            </div>
+        </div>
+    </div>
+
+    <a href="{% url 'predicciones_list' %}" class="erp-sheet p-3.5 flex items-center gap-3.5 hover:border-[#714B67] transition">
+        <div class="w-10 h-10 rounded flex items-center justify-center bg-indigo-50 text-indigo-700 shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+            </svg>
+        </div>
+        <div>
+            <p class="text-[11px] font-semibold uppercase text-slate-500">Demanda Proyectada (28d)</p>
+            <p class="text-xl font-bold text-[#714B67]">{{ resumen.demanda_28d_total|floatformat:0 }} <span class="text-xs font-normal text-slate-400">unidades</span></p>
+        </div>
+    </a>
+</section>
+
+<!-- Inventory Table + Quick Forms -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+    <div class="lg:col-span-8 erp-sheet overflow-hidden">
+        <div class="px-4 py-3 border-b border-[#DEE2E6] bg-[#F8F9FA] flex items-center justify-between">
+            <div>
+                <h2 class="text-sm font-bold text-slate-800">Control de Existencias e Indicadores de Reposición</h2>
+                <p class="text-[11px] text-slate-500">Ventana histórica analizada: 84 días • Nivel de servicio Z = 1.65</p>
+            </div>
+            <a href="{% url 'exportar_predicciones_csv' %}" class="text-[11px] px-2.5 py-1 rounded bg-white border border-[#CED4DA] hover:bg-slate-50 text-slate-700 font-medium">
+                Exportar CSV
+            </a>
+        </div>
+
+        <div id="vista-lista" class="overflow-x-auto">
+            <table class="min-w-full erp-list-table">
+                <thead>
+                    <tr>
+                        <th class="px-4 py-2.5 text-left">Referencia Interna / Producto</th>
+                        <th class="px-3 py-2.5 text-right">A la mano</th>
+                        <th class="px-3 py-2.5 text-right">d̂/día</th>
+                        <th class="px-3 py-2.5 text-right">SS</th>
+                        <th class="px-3 py-2.5 text-right">ROP</th>
+                        <th class="px-3 py-2.5 text-right">R²</th>
+                        <th class="px-3 py-2.5 text-center">Estado</th>
+                        <th class="px-3 py-2.5 text-center">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fila in filas_inventario %}
+                    <tr class="producto-item transition"
+                        data-search="{{ fila.producto.sku|lower }} {{ fila.producto.nombre|lower }}"
+                        data-estado="{{ fila.prediccion.estado }}">
+                        <td class="px-4 py-2.5">
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">{{ fila.producto.sku }}</span>
+                                <a href="{% url 'producto_edit' fila.producto.id %}" class="font-semibold text-slate-800 hover:text-[#714B67]">{{ fila.producto.nombre }}</a>
+                            </div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">
+                                {{ fila.producto.categoria }} • Lead Time: {{ fila.producto.lead_time_dias }} días • Precio: Bs {{ fila.producto.precio_unitario }}
+                            </div>
+                        </td>
+                        <td class="px-3 py-2.5 text-right font-bold text-slate-900">{{ fila.producto.stock_actual }}</td>
+                        <td class="px-3 py-2.5 text-right text-slate-700">{{ fila.prediccion.d_hat|floatformat:2 }}</td>
+                        <td class="px-3 py-2.5 text-right text-slate-700">{{ fila.prediccion.ss|floatformat:1 }}</td>
+                        <td class="px-3 py-2.5 text-right font-bold text-[#017E84]">{{ fila.prediccion.rop|floatformat:1 }}</td>
+                        <td class="px-3 py-2.5 text-right text-slate-600">{{ fila.prediccion.r2|floatformat:3 }}</td>
+                        <td class="px-3 py-2.5 text-center">
+                            {% if fila.prediccion.estado == 'Óptimo' %}
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">Óptimo</span>
+                            {% elif fila.prediccion.estado == 'En Punto de Reorden' %}
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">En Punto de Reorden</span>
+                            {% else %}
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800">Crítico</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-3 py-2.5 text-center">
+                            <button type="button"
+                                onclick="seleccionarProducto({{ fila.producto.id }})"
+                                class="px-2 py-1 rounded text-[11px] font-semibold text-[#714B67] hover:bg-[#714B67]/10 transition">
+                                Ver Modelo
+                            </button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="px-4 py-8 text-center text-slate-500">
+                            No hay productos activos. Crea uno desde <a href="{% url 'producto_create' %}" class="text-[#714B67] underline">Nuevo Producto</a>.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div id="vista-kanban" class="hidden p-4 grid grid-cols-1 md:grid-cols-2 gap-3 bg-[#F8F9FA]">
+            {% for fila in filas_inventario %}
+            <div class="producto-item bg-white border border-[#DEE2E6] rounded p-3.5 shadow-sm hover:border-[#714B67] transition border-l-4 {% if fila.prediccion.estado == 'Óptimo' %}border-l-emerald-500{% elif fila.prediccion.estado == 'En Punto de Reorden' %}border-l-amber-500{% else %}border-l-rose-500{% endif %}"
+                data-search="{{ fila.producto.sku|lower }} {{ fila.producto.nombre|lower }}"
+                data-estado="{{ fila.prediccion.estado }}">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <span class="font-mono text-[11px] font-semibold text-slate-500">{{ fila.producto.sku }}</span>
+                        <h3 class="font-bold text-slate-800 text-xs mt-0.5">{{ fila.producto.nombre }}</h3>
+                    </div>
+                    {% if fila.prediccion.estado == 'Óptimo' %}
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800 shrink-0">Óptimo</span>
+                    {% elif fila.prediccion.estado == 'En Punto de Reorden' %}
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 shrink-0">Reorden</span>
+                    {% else %}
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-800 shrink-0">Crítico</span>
+                    {% endif %}
+                </div>
+                <div class="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-slate-100 text-[11px]">
+                    <div>
+                        <span class="text-slate-400 block">A la mano</span>
+                        <span class="font-bold text-slate-800">{{ fila.producto.stock_actual }} uds</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block">ROP / SS</span>
+                        <span class="font-bold text-[#017E84]">{{ fila.prediccion.rop|floatformat:1 }} / {{ fila.prediccion.ss|floatformat:1 }}</span>
+                    </div>
+                    <div class="text-right">
+                        <button type="button" onclick="seleccionarProducto({{ fila.producto.id }})" class="text-[#714B67] font-semibold hover:underline mt-2">
+                            Analizar →
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Quick Operations -->
+    <div id="operaciones-rapidas" class="lg:col-span-4 space-y-4">
+        <div class="erp-sheet overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-[#DEE2E6] bg-[#F8F9FA] flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wide text-[#714B67]">Orden de Venta Rápida</h3>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#714B67]/10 text-[#714B67] font-semibold">Recálculo IA</span>
+            </div>
+            <form action="{% url 'registrar_venta' %}" method="post" class="p-4 space-y-3">
+                {% csrf_token %}
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Producto</label>
+                    <select name="producto_id" required class="w-full rounded border border-[#CED4DA] px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#714B67] bg-white">
+                        {% for prod in productos %}
+                        <option value="{{ prod.id }}" {% if producto_activo and prod.id == producto_activo.id %}selected{% endif %}>
+                            [{{ prod.sku }}] {{ prod.nombre }} (Disp: {{ prod.stock_actual }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Cantidad</label>
+                        <input type="number" name="cantidad" min="1" value="5" required class="w-full rounded border border-[#CED4DA] px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#714B67]">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Cliente</label>
+                        <input type="text" name="cliente" value="Comercial Andina SRL" class="w-full rounded border border-[#CED4DA] px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#714B67]">
+                    </div>
+                </div>
+                <button type="submit" class="w-full erp-btn-primary py-2 px-3 rounded text-xs font-semibold uppercase tracking-wide transition shadow-sm">
+                    Confirmar Venta y Recalcular
+                </button>
+            </form>
+        </div>
+
+        <div class="erp-sheet overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-[#DEE2E6] bg-[#F8F9FA] flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wide text-[#017E84]">Recepción de Mercadería</h3>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#017E84]/10 text-[#017E84] font-semibold">Almacén</span>
+            </div>
+            <form action="{% url 'registrar_entrada' %}" method="post" class="p-4 space-y-3">
+                {% csrf_token %}
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Producto</label>
+                    <select name="producto_id" required class="w-full rounded border border-[#CED4DA] px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#017E84] bg-white">
+                        {% for prod in productos %}
+                        <option value="{{ prod.id }}" {% if producto_activo and prod.id == producto_activo.id %}selected{% endif %}>
+                            [{{ prod.sku }}] {{ prod.nombre }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Cantidad</label>
+                        <input type="number" name="cantidad" min="1" value="40" required class="w-full rounded border border-[#CED4DA] px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#017E84]">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Referencia</label>
+                        <input type="text" name="motivo" value="Orden de compra" class="w-full rounded border border-[#CED4DA] px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#017E84]">
+                    </div>
+                </div>
+                <button type="submit" class="w-full erp-btn-teal py-2 px-3 rounded text-xs font-semibold uppercase tracking-wide transition shadow-sm">
+                    Validar Ingreso de Stock
+                </button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<!-- AI Regression Sheet -->
+<section id="modelo-ia" class="erp-sheet overflow-hidden">
+    <div class="px-5 py-3 border-b border-[#DEE2E6] bg-[#F8F9FA] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+            <h2 class="text-sm font-bold text-slate-800">Análisis Predictivo y Parámetros Matemáticos</h2>
+            <p class="text-[11px] text-slate-500">Serie histórica de 84 días y proyección para las próximas 4 semanas (28 días)</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <label for="selector-producto" class="text-[11px] font-semibold text-slate-600">Producto analizado:</label>
+            <select id="selector-producto" onchange="seleccionarProducto(this.value)" class="rounded border border-[#CED4DA] px-2.5 py-1 text-xs font-medium bg-white focus:outline-none focus:border-[#714B67]">
+                {% for prod in productos %}
+                <option value="{{ prod.id }}" {% if producto_activo and prod.id == producto_activo.id %}selected{% endif %}>
+                    {{ prod.sku }} - {{ prod.nombre }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7">
+            <div class="h-80">
+                <canvas id="graficoRegresion"></canvas>
+            </div>
+        </div>
+
+        <div class="lg:col-span-5 flex flex-col justify-between border-t lg:border-t-0 lg:border-l border-[#DEE2E6] pt-4 lg:pt-0 lg:pl-6">
+            <div>
+                <div class="flex items-center justify-between gap-2">
+                    <h3 id="math-producto-titulo" class="text-xs font-bold text-[#714B67] uppercase tracking-wide"></h3>
+                    <span id="math-estado-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold"></span>
+                </div>
+
+                <div class="mt-3 p-3 rounded bg-[#F8F9FA] border border-[#DEE2E6] font-mono">
+                    <div class="text-[10px] uppercase text-slate-500 font-sans font-semibold mb-1">Ecuación de Regresión Lineal</div>
+                    <div id="math-ecuacion" class="text-sm font-bold text-[#714B67]"></div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 mt-3 text-xs">
+                    <div class="p-2.5 rounded border border-[#DEE2E6] bg-white">
+                        <span class="text-[11px] text-slate-500 block">Coeficiente R²</span>
+                        <span id="math-r2" class="text-sm font-bold text-slate-900"></span>
+                    </div>
+                    <div class="p-2.5 rounded border border-[#DEE2E6] bg-white">
+                        <span class="text-[11px] text-slate-500 block">Error RMSE / MSE</span>
+                        <span id="math-error" class="text-sm font-bold text-slate-900"></span>
+                    </div>
+                    <div class="p-2.5 rounded border border-[#DEE2E6] bg-white">
+                        <span class="text-[11px] text-slate-500 block">Demanda Proy. (d̂ / 28d)</span>
+                        <span id="math-demanda" class="text-sm font-bold text-[#017E84]"></span>
+                    </div>
+                    <div class="p-2.5 rounded border border-[#DEE2E6] bg-white">
+                        <span class="text-[11px] text-slate-500 block">Desv. Estándar (σd)</span>
+                        <span id="math-sigma" class="text-sm font-bold text-slate-900"></span>
+                    </div>
+                    <div class="p-2.5 rounded border border-amber-200 bg-amber-50/60">
+                        <span class="text-[11px] text-amber-800 block">Stock de Seguridad (SS)</span>
+                        <span id="math-ss" class="text-sm font-bold text-amber-900"></span>
+                    </div>
+                    <div class="p-2.5 rounded border border-[#714B67]/30 bg-[#714B67]/5">
+                        <span class="text-[11px] text-[#714B67] block">Punto de Reorden (ROP)</span>
+                        <span id="math-rop" class="text-sm font-bold text-[#714B67]"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-[#DEE2E6] text-[11px] text-slate-500" id="math-parametros-base"></div>
+        </div>
+    </div>
+</section>
+
+<!-- Comparative Chart + Chatter -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-6 erp-sheet overflow-hidden">
+        <div class="px-4 py-3 border-b border-[#DEE2E6] bg-[#F8F9FA]">
+            <h2 class="text-sm font-bold text-slate-800">Comparativa de Stock Actual vs. ROP y SS</h2>
+            <p class="text-[11px] text-slate-500">Evaluación visual de umbrales de abastecimiento por SKU</p>
+        </div>
+        <div class="p-4 h-72">
+            <canvas id="graficoComparativa"></canvas>
+        </div>
+    </div>
+
+    <div id="chatter-movimientos" class="lg:col-span-6 erp-sheet overflow-hidden">
+        <div class="px-4 py-3 border-b border-[#DEE2E6] bg-[#F8F9FA] flex items-center justify-between">
+            <div>
+                <h2 class="text-sm font-bold text-slate-800">Chatter de Trazabilidad de Almacén</h2>
+                <p class="text-[11px] text-slate-500">Registro cronológico de entradas, salidas y ajustes</p>
+            </div>
+            <a href="{% url 'movimientos_list' %}" class="text-[11px] text-[#017E84] font-semibold hover:underline">Ver Kardex completo →</a>
+        </div>
+        <div class="p-4 space-y-3 max-h-72 overflow-y-auto bg-white">
+            {% for mov in ultimos_movimientos %}
+            <div class="flex items-start gap-3 pb-3 border-b border-slate-100 last:border-b-0 last:pb-0">
+                <div class="w-7 h-7 rounded flex items-center justify-center text-[11px] font-bold shrink-0 {% if mov.tipo == 'ENTRADA' %}bg-[#017E84] text-white{% else %}bg-[#714B67] text-white{% endif %}">
+                    {% if mov.tipo == 'ENTRADA' %}IN{% else %}OUT{% endif %}
+                </div>
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-slate-800 text-xs">{{ mov.producto.sku }} — {{ mov.tipo }}</span>
+                        <span class="text-[11px] text-slate-400">{{ mov.fecha|date:"d/m/Y H:i" }}</span>
+                    </div>
+                    <p class="text-xs text-slate-600 mt-0.5">{{ mov.motivo }}</p>
+                    <div class="mt-1 flex items-center gap-2 text-[11px]">
+                        <span class="font-semibold {% if mov.tipo == 'ENTRADA' %}text-emerald-700{% else %}text-rose-700{% endif %}">
+                            {% if mov.tipo == 'ENTRADA' %}+{% else %}-{% endif %}{{ mov.cantidad }} uds
+                        </span>
+                        <span class="text-slate-400">•</span>
+                        <span class="text-slate-500">Stock: {{ mov.stock_anterior }} → <strong>{{ mov.stock_nuevo }}</strong></span>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <p class="text-slate-400 text-xs">Sin movimientos recientes.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const detalleInicial = {{ detalle_inicial_json|safe }};
+    const comparativaData = {{ comparativa_json|safe }};
+
+    let chartRegresion = null;
+    let estadoFiltro = 'ALL';
+
+    function setFiltroEstado(estado) {
+        estadoFiltro = estado;
+        const mapIds = {
+            'ALL': 'filt-all',
+            'Óptimo': 'filt-optimo',
+            'En Punto de Reorden': 'filt-reorden',
+            'Crítico': 'filt-critico'
+        };
+        document.querySelectorAll('.filtro-btn').forEach(btn => {
+            btn.classList.remove('bg-[#714B67]', 'text-white', 'font-medium');
+            btn.classList.add('text-slate-600');
+        });
+        const activo = document.getElementById(mapIds[estado]);
+        if (activo) {
+            activo.classList.add('bg-[#714B67]', 'text-white', 'font-medium');
+            activo.classList.remove('text-slate-600');
+        }
+        filtrarProductos();
+    }
+
+    function filtrarProductos() {
+        const termino = (document.getElementById('erp-search').value || '').trim().toLowerCase();
+        document.querySelectorAll('.producto-item').forEach(el => {
+            const texto = el.dataset.search || '';
+            const est = el.dataset.estado || '';
+            const coincideTexto = !termino || texto.includes(termino);
+            const coincideEstado = estadoFiltro === 'ALL' || est === estadoFiltro;
+            el.style.display = (coincideTexto && coincideEstado) ? '' : 'none';
+        });
+    }
+
+    function cambiarVista(modo) {
+        const lista = document.getElementById('vista-lista');
+        const kanban = document.getElementById('vista-kanban');
+        const btnLista = document.getElementById('btn-vista-list');
+        const btnKanban = document.getElementById('btn-vista-kanban');
+
+        if (modo === 'kanban') {
+            lista.classList.add('hidden');
+            kanban.classList.remove('hidden');
+            btnKanban.classList.add('bg-slate-100', 'text-[#714B67]');
+            btnLista.classList.remove('bg-slate-100', 'text-[#714B67]');
+        } else {
+            kanban.classList.add('hidden');
+            lista.classList.remove('hidden');
+            btnLista.classList.add('bg-slate-100', 'text-[#714B67]');
+            btnKanban.classList.remove('bg-slate-100', 'text-[#714B67]');
+        }
+    }
+
+    function actualizarPanelMatematico(data) {
+        if (!data) return;
+        const m = data.metricas;
+        const p = data.producto;
+
+        document.getElementById('math-producto-titulo').textContent = `${p.sku} — ${p.nombre}`;
+        const signo = m.beta_1 >= 0 ? '+' : '-';
+        document.getElementById('math-ecuacion').textContent =
+            `ŷ = ${m.beta_0.toFixed(4)} ${signo} ${Math.abs(m.beta_1).toFixed(4)}·x`;
+        document.getElementById('math-r2').textContent = m.r2.toFixed(4);
+        document.getElementById('math-error').textContent = `${m.rmse.toFixed(2)} / ${m.mse.toFixed(2)}`;
+        document.getElementById('math-demanda').textContent = `${m.d_hat.toFixed(2)} / ${m.demanda_total_proyectada.toFixed(0)} uds`;
+        document.getElementById('math-sigma').textContent = m.sigma_d.toFixed(2);
+        document.getElementById('math-ss').textContent = `${m.stock_seguridad.toFixed(2)} uds`;
+        document.getElementById('math-rop').textContent = `${m.punto_reorden.toFixed(2)} uds`;
+        document.getElementById('math-parametros-base').textContent =
+            `Stock actual: ${p.stock_actual} uds • Lead Time L=${p.lead_time_dias} días • Factor Z=${p.nivel_servicio_z}`;
+
+        const badge = document.getElementById('math-estado-badge');
+        badge.textContent = m.estado_alerta;
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold ';
+        if (m.estado_alerta === 'Óptimo') {
+            badge.className += 'bg-emerald-100 text-emerald-800';
+        } else if (m.estado_alerta === 'En Punto de Reorden') {
+            badge.className += 'bg-amber-100 text-amber-800';
+        } else {
+            badge.className += 'bg-rose-100 text-rose-800';
+        }
+    }
+
+    function renderizarGraficoRegresion(data) {
+        if (!data) return;
+        const labels = data.fechas_historicas.concat(data.fechas_futuras);
+        const nHist = data.fechas_historicas.length;
+        const nFut = data.fechas_futuras.length;
+
+        const serieReal = data.demanda_historica.concat(Array(nFut).fill(null));
+        const serieTendencia = data.y_hat_historico.concat(Array(nFut).fill(null));
+        const serieProyeccion = Array(nHist - 1).fill(null)
+            .concat([data.y_hat_historico[nHist - 1]])
+            .concat(data.y_hat_futuro);
+
+        const ctx = document.getElementById('graficoRegresion').getContext('2d');
+        if (chartRegresion) {
+            chartRegresion.destroy();
+        }
+
+        chartRegresion = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Ventas Reales (uds/día)',
+                        data: serieReal,
+                        borderColor: 'rgba(108, 117, 125, 0.7)',
+                        backgroundColor: 'rgba(108, 117, 125, 0.12)',
+                        borderWidth: 1.5,
+                        pointRadius: 2,
+                        tension: 0.15
+                    },
+                    {
+                        label: 'Recta de Regresión Histórica',
+                        data: serieTendencia,
+                        borderColor: '#714B67',
+                        borderWidth: 2.5,
+                        pointRadius: 0
+                    },
+                    {
+                        label: 'Proyección IA (28 días)',
+                        data: serieProyeccion,
+                        borderColor: '#017E84',
+                        borderDash: [6, 4],
+                        borderWidth: 2.5,
+                        pointRadius: 0
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                scales: {
+                    y: { beginAtZero: true, title: { display: true, text: 'Unidades' } },
+                    x: { ticks: { maxTicksLimit: 12 } }
+                }
+            }
+        });
+    }
+
+    function renderizarGraficoComparativa() {
+        const ctx = document.getElementById('graficoComparativa').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: comparativaData.labels,
+                datasets: [
+                    {
+                        label: 'Stock Actual',
+                        data: comparativaData.stock,
+                        backgroundColor: '#017E84'
+                    },
+                    {
+                        label: 'Punto de Reorden (ROP)',
+                        data: comparativaData.rop,
+                        backgroundColor: '#F0AD4E'
+                    },
+                    {
+                        label: 'Stock de Seguridad (SS)',
+                        data: comparativaData.ss,
+                        backgroundColor: '#DC3545'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { beginAtZero: true, title: { display: true, text: 'Unidades' } }
+                }
+            }
+        });
+    }
+
+    async function seleccionarProducto(productoId) {
+        const selector = document.getElementById('selector-producto');
+        if (selector && String(selector.value) !== String(productoId)) {
+            selector.value = String(productoId);
+        }
+        const resp = await fetch(`/api/producto/${productoId}/prediccion/`);
+        if (!resp.ok) return;
+        const data = await resp.json();
+        actualizarPanelMatematico(data);
+        renderizarGraficoRegresion(data);
+        document.getElementById('modelo-ia').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        if (detalleInicial) {
+            actualizarPanelMatematico(detalleInicial);
+            renderizarGraficoRegresion(detalleInicial);
+        }
+        renderizarGraficoComparativa();
+    });
+</script>
+{% endblock %}

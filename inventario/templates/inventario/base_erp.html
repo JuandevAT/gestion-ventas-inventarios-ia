@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Inventario & Ventas IA — Sistema Comercial IA{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --erp-purple: #714B67;
+            --erp-purple-dark: #5c3b53;
+            --erp-teal: #017E84;
+            --erp-bg: #F0F2F5;
+            --erp-border: #DEE2E6;
+        }
+        body {
+            background-color: var(--erp-bg);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            color: #212529;
+        }
+        .erp-navbar { background-color: var(--erp-purple); }
+        .erp-btn-primary { background-color: var(--erp-purple); color: #ffffff; }
+        .erp-btn-primary:hover { background-color: var(--erp-purple-dark); }
+        .erp-btn-teal { background-color: var(--erp-teal); color: #ffffff; }
+        .erp-btn-teal:hover { background-color: #01656a; }
+        .erp-sheet {
+            background-color: #ffffff;
+            border: 1px solid var(--erp-border);
+            border-radius: 4px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+        }
+        .erp-list-table thead th {
+            background-color: #F8F9FA;
+            border-bottom: 1px solid var(--erp-border);
+            color: #495057;
+            font-weight: 600;
+            font-size: 0.75rem;
+        }
+        .erp-list-table tbody tr { border-bottom: 1px solid #EDF0F2; }
+        .erp-list-table tbody tr:hover { background-color: #F8F9FA; }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="min-h-screen flex flex-col text-[13px]">
+    <!-- Barra Superior de Navegación -->
+    <nav class="erp-navbar text-white h-12 px-4 flex items-center justify-between shadow-sm sticky top-0 z-40">
+        <div class="flex items-center gap-3">
+            <!-- Selector de Aplicaciones -->
+            <div class="relative">
+                <button type="button" onclick="toggleMenu('erp-app-drawer')" class="p-1.5 rounded hover:bg-white/15 transition" title="Cambiar aplicación">
+                    <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20">
+                        <rect x="2" y="2" width="4" height="4" rx="0.8"/>
+                        <rect x="8" y="2" width="4" height="4" rx="0.8"/>
+                        <rect x="14" y="2" width="4" height="4" rx="0.8"/>
+                        <rect x="2" y="8" width="4" height="4" rx="0.8"/>
+                        <rect x="8" y="8" width="4" height="4" rx="0.8"/>
+                        <rect x="14" y="8" width="4" height="4" rx="0.8"/>
+                        <rect x="2" y="14" width="4" height="4" rx="0.8"/>
+                        <rect x="8" y="14" width="4" height="4" rx="0.8"/>
+                        <rect x="14" y="14" width="4" height="4" rx="0.8"/>
+                    </svg>
+                </button>
+                <div id="erp-app-drawer" class="hidden absolute left-0 mt-2 w-72 bg-white text-slate-800 rounded shadow-xl border border-[#DEE2E6] p-3 z-50">
+                    <div class="text-[11px] font-bold uppercase text-slate-400 px-1 mb-2">Aplicaciones del Sistema</div>
+                    <div class="grid grid-cols-3 gap-2 text-center text-[11px]">
+                        <a href="{% url 'dashboard' %}" class="p-2 rounded hover:bg-slate-100 flex flex-col items-center gap-1">
+                            <span class="w-9 h-9 rounded bg-[#714B67] text-white flex items-center justify-center font-bold">TB</span>
+                            <span class="font-medium">Tablero</span>
+                        </a>
+                        <a href="{% url 'productos_list' %}" class="p-2 rounded hover:bg-slate-100 flex flex-col items-center gap-1">
+                            <span class="w-9 h-9 rounded bg-[#017E84] text-white flex items-center justify-center font-bold">PR</span>
+                            <span class="font-medium">Productos</span>
+                        </a>
+                        <a href="{% url 'ventas_list' %}" class="p-2 rounded hover:bg-slate-100 flex flex-col items-center gap-1">
+                            <span class="w-9 h-9 rounded bg-indigo-600 text-white flex items-center justify-center font-bold">VT</span>
+                            <span class="font-medium">Ventas</span>
+                        </a>
+                        <a href="{% url 'movimientos_list' %}" class="p-2 rounded hover:bg-slate-100 flex flex-col items-center gap-1">
+                            <span class="w-9 h-9 rounded bg-amber-600 text-white flex items-center justify-center font-bold">KD</span>
+                            <span class="font-medium">Kardex</span>
+                        </a>
+                        <a href="{% url 'predicciones_list' %}" class="p-2 rounded hover:bg-slate-100 flex flex-col items-center gap-1">
+                            <span class="w-9 h-9 rounded bg-emerald-600 text-white flex items-center justify-center font-bold">IA</span>
+                            <span class="font-medium">Modelos IA</span>
+                        </a>
+                        <a href="/admin/" class="p-2 rounded hover:bg-slate-100 flex flex-col items-center gap-1">
+                            <span class="w-9 h-9 rounded bg-slate-700 text-white flex items-center justify-center font-bold">AD</span>
+                            <span class="font-medium">Admin</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- App Brand -->
+            <a href="{% url 'dashboard' %}" class="flex items-center gap-2 font-semibold text-sm tracking-tight">
+                <span class="w-6 h-6 rounded bg-white/15 flex items-center justify-center text-xs font-bold border border-white/20">
+                    IA
+                </span>
+                <span>Inventario</span>
+            </a>
+
+            <!-- Horizontal Navigation Menus -->
+            <div class="hidden md:flex items-center gap-1 ml-2 text-[13px] text-white/90">
+                <a href="{% url 'dashboard' %}" class="px-2.5 py-1.5 rounded transition {% if nav_active == 'dashboard' %}bg-white/20 font-semibold text-white{% else %}hover:bg-white/10{% endif %}">
+                    Información general
+                </a>
+                <a href="{% url 'productos_list' %}" class="px-2.5 py-1.5 rounded transition {% if nav_active == 'productos' %}bg-white/20 font-semibold text-white{% else %}hover:bg-white/10{% endif %}">
+                    Productos
+                </a>
+                <a href="{% url 'ventas_list' %}" class="px-2.5 py-1.5 rounded transition {% if nav_active == 'ventas' %}bg-white/20 font-semibold text-white{% else %}hover:bg-white/10{% endif %}">
+                    Ventas
+                </a>
+                <a href="{% url 'movimientos_list' %}" class="px-2.5 py-1.5 rounded transition {% if nav_active == 'movimientos' %}bg-white/20 font-semibold text-white{% else %}hover:bg-white/10{% endif %}">
+                    Movimientos
+                </a>
+                <a href="{% url 'predicciones_list' %}" class="px-2.5 py-1.5 rounded transition {% if nav_active == 'predicciones' %}bg-white/20 font-semibold text-white{% else %}hover:bg-white/10{% endif %}">
+                    Predicciones IA
+                </a>
+                <a href="/admin/" class="px-2.5 py-1.5 rounded hover:bg-white/10 transition">
+                    Configuración
+                </a>
+            </div>
+        </div>
+
+        <!-- Right Systray -->
+        <div class="flex items-center gap-3 text-xs">
+            <!-- Alerts Dropdown -->
+            <div class="relative">
+                <button type="button" onclick="toggleMenu('erp-alerts-dropdown')" class="flex items-center gap-1.5 px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 transition" title="Ver alertas activas de reposición">
+                    <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span class="font-semibold">{{ systray_alertas_count }}</span>
+                    <span class="hidden sm:inline text-white/85">alertas</span>
+                </button>
+                <div id="erp-alerts-dropdown" class="hidden absolute right-0 mt-2 w-80 bg-white text-slate-800 rounded shadow-xl border border-[#DEE2E6] overflow-hidden z-50">
+                    <div class="px-3 py-2 bg-[#F8F9FA] border-b border-[#DEE2E6] font-bold text-xs flex items-center justify-between">
+                        <span>Alertas de Abastecimiento</span>
+                        <span class="text-[11px] text-slate-500">{{ systray_alertas_count }} pendientes</span>
+                    </div>
+                    <div class="max-h-64 overflow-y-auto divide-y divide-slate-100">
+                        {% for item in systray_alertas %}
+                        <a href="{% url 'dashboard' %}?producto_id={{ item.producto.id }}#operaciones-rapidas" class="block px-3 py-2.5 hover:bg-slate-50">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-xs text-slate-800">{{ item.producto.sku }} — {{ item.producto.nombre|truncatechars:26 }}</span>
+                                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold {% if item.estado == 'Crítico' %}bg-rose-100 text-rose-800{% else %}bg-amber-100 text-amber-800{% endif %}">
+                                    {{ item.estado }}
+                                </span>
+                            </div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">
+                                Stock: <strong>{{ item.producto.stock_actual }}</strong> • ROP: {{ item.rop|floatformat:1 }} • SS: {{ item.ss|floatformat:1 }}
+                            </div>
+                        </a>
+                        {% empty %}
+                        <div class="p-4 text-center text-xs text-slate-500">Todos los productos están en estado óptimo.</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="hidden lg:flex items-center gap-1.5 text-white/90 border-l border-white/20 pl-3">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span>Comercial POS Bolivia</span>
+            </div>
+
+            <!-- User Profile Dropdown -->
+            <div class="relative pl-2 border-l border-white/20">
+                <button type="button" onclick="toggleMenu('erp-user-dropdown')" class="flex items-center gap-2 hover:bg-white/10 px-2 py-1 rounded transition">
+                    <span class="w-6 h-6 rounded bg-[#017E84] text-white font-semibold flex items-center justify-center text-[11px] uppercase">
+                        {{ request.user.username|slice:":2" }}
+                    </span>
+                    <span class="hidden sm:inline font-medium">{{ request.user.get_full_name|default:request.user.username }}</span>
+                </button>
+                <div id="erp-user-dropdown" class="hidden absolute right-0 mt-2 w-52 bg-white text-slate-800 rounded shadow-xl border border-[#DEE2E6] py-1 z-50 text-xs">
+                    <div class="px-3 py-2 border-b border-slate-100">
+                        <div class="font-bold text-slate-800">{{ request.user.username }}</div>
+                        <div class="text-[11px] text-slate-500">{{ request.user.email|default:"Sesión activa" }}</div>
+                    </div>
+                    <a href="{% url 'password_change' %}" class="block px-3 py-2 hover:bg-slate-50">Cambiar contraseña</a>
+                    <a href="/admin/" class="block px-3 py-2 hover:bg-slate-50">Panel Admin Django</a>
+                    <div class="border-t border-slate-100 mt-1 pt-1">
+                        <form action="{% url 'logout' %}" method="post">
+                            {% csrf_token %}
+                            <button type="submit" class="w-full text-left px-3 py-2 text-rose-700 font-semibold hover:bg-rose-50">
+                                Cerrar sesión
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    {% block control_panel %}{% endblock %}
+
+    <main class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5 flex-1">
+        {% if messages %}
+        <div class="space-y-2">
+            {% for message in messages %}
+            <div class="px-4 py-2.5 rounded text-xs font-medium border flex items-center justify-between {% if message.tags == 'error' %}bg-rose-50 text-rose-800 border-rose-200{% elif message.tags == 'warning' %}bg-amber-50 text-amber-800 border-amber-200{% else %}bg-emerald-50 text-emerald-800 border-emerald-200{% endif %}">
+                <span>{{ message }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <script>
+        function toggleMenu(menuId) {
+            const ids = ['erp-app-drawer', 'erp-alerts-dropdown', 'erp-user-dropdown'];
+            ids.forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (id === menuId) {
+                    el.classList.toggle('hidden');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+        }
+
+        document.addEventListener('click', (event) => {
+            const insideNav = event.target.closest('nav');
+            if (!insideNav) {
+                ['erp-app-drawer', 'erp-alerts-dropdown', 'erp-user-dropdown'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.classList.add('hidden');
+                });
+            }
+        });
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

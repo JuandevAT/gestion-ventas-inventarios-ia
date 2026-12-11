@@ -1,0 +1,73 @@
+{% extends "inventario/base_erp.html" %}
+
+{% block title %}Predicciones IA | Inventario & Ventas IA{% endblock %}
+
+{% block control_panel %}
+<div class="bg-white border-b border-[#DEE2E6] px-4 sm:px-6 py-2.5">
+    <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+            <form action="{% url 'recalcular_todo' %}" method="post" class="inline">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="/predicciones/">
+                <button type="submit" class="erp-btn-primary px-3 py-1.5 rounded text-xs font-semibold uppercase tracking-wide shadow-sm">
+                    Recalcular Todos los Modelos
+                </button>
+            </form>
+            <a href="{% url 'exportar_predicciones_csv' %}" class="px-3 py-1.5 rounded text-xs font-medium border border-[#CED4DA] bg-white hover:bg-slate-50">
+                Exportar CSV
+            </a>
+        </div>
+        <div class="flex items-center gap-2 text-sm text-slate-600">
+            <a href="{% url 'dashboard' %}" class="text-[#017E84] font-medium hover:underline">Inventario</a>
+            <span class="text-slate-400">/</span>
+            <span class="font-semibold text-slate-800">Modelos de Regresión Lineal</span>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="erp-sheet overflow-hidden">
+    <div class="px-4 py-3 border-b border-[#DEE2E6] bg-[#F8F9FA]">
+        <h2 class="text-sm font-bold text-slate-800">Parámetros Vigentes de Regresión Lineal y Reposición</h2>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="min-w-full erp-list-table">
+            <thead>
+                <tr>
+                    <th class="px-4 py-2.5 text-left">Producto</th>
+                    <th class="px-3 py-2.5 text-left">Ecuación ŷ = β₀ + β₁x</th>
+                    <th class="px-3 py-2.5 text-right">R²</th>
+                    <th class="px-3 py-2.5 text-right">RMSE</th>
+                    <th class="px-3 py-2.5 text-right">d̂/día</th>
+                    <th class="px-3 py-2.5 text-right">Proy. 28d</th>
+                    <th class="px-3 py-2.5 text-right">SS</th>
+                    <th class="px-3 py-2.5 text-right">ROP</th>
+                    <th class="px-3 py-2.5 text-right">Stock</th>
+                    <th class="px-4 py-2.5 text-center">Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fila in filas %}
+                <tr>
+                    <td class="px-4 py-2.5 font-semibold">{{ fila.producto.sku }} — {{ fila.producto.nombre }}</td>
+                    <td class="px-3 py-2.5 font-mono text-xs text-[#714B67]">ŷ = {{ fila.prediccion.beta_0|floatformat:3 }} + {{ fila.prediccion.beta_1|floatformat:4 }}x</td>
+                    <td class="px-3 py-2.5 text-right">{{ fila.prediccion.r2|floatformat:4 }}</td>
+                    <td class="px-3 py-2.5 text-right">{{ fila.prediccion.rmse|floatformat:3 }}</td>
+                    <td class="px-3 py-2.5 text-right">{{ fila.prediccion.d_hat|floatformat:2 }}</td>
+                    <td class="px-3 py-2.5 text-right">{{ fila.prediccion.demanda_28d|floatformat:1 }}</td>
+                    <td class="px-3 py-2.5 text-right">{{ fila.prediccion.ss|floatformat:2 }}</td>
+                    <td class="px-3 py-2.5 text-right font-bold text-[#017E84]">{{ fila.prediccion.rop|floatformat:2 }}</td>
+                    <td class="px-3 py-2.5 text-right font-bold">{{ fila.producto.stock_actual }}</td>
+                    <td class="px-4 py-2.5 text-center">
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold {% if fila.prediccion.estado == 'Óptimo' %}bg-emerald-100 text-emerald-800{% elif fila.prediccion.estado == 'En Punto de Reorden' %}bg-amber-100 text-amber-800{% else %}bg-rose-100 text-rose-800{% endif %}">
+                            {{ fila.prediccion.estado }}
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

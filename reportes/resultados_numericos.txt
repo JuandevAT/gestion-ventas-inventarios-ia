@@ -1,0 +1,77 @@
+REPORTE NUMÉRICO PASO A PASO - MODELO PREDICTIVO DE DEMANDA E INVENTARIOS
+Total de productos analizados: 5
+
+RESUMEN GENERAL DE RESULTADOS:
+- CAJ-004 (Gaveta Metálica Portamonedas 5 Compartimentos): Stock=67, β₀=2.6328, β₁=0.027407, R²=0.3882, MSE=0.6960, RMSE=0.8343, d̂=5.3324, σ_d=1.0730, SS=4.68, ROP=42.01, Estado=Óptimo
+- IMP-002 (Impresora Térmica de Tickets 80mm USB/LAN): Stock=44, β₀=4.8233, β₁=0.090432, R²=0.7611, MSE=1.5095, RMSE=1.2286, d̂=13.7309, σ_d=2.5286, SS=9.33, ROP=77.98, Estado=En Punto de Reorden
+- LEC-003 (Lector de Código de Barras Láser 2D Inalámbrico): Stock=3, β₀=4.7866, β₁=0.041156, R²=0.4083, MSE=1.4434, RMSE=1.2014, d̂=8.8405, σ_d=1.5712, SS=5.18, ROP=40.55, Estado=Crítico
+- PAP-005 (Caja de Rollos Papel Térmico 80x80mm (50 uds)): Stock=38, β₀=8.9185, β₁=0.106399, R²=0.7610, MSE=2.0908, RMSE=1.4460, d̂=19.3988, σ_d=2.9752, SS=8.50, ROP=66.70, Estado=En Punto de Reorden
+- TPV-001 (Terminal Punto de Venta Touch POS-15"): Stock=86, β₀=3.4636, β₁=0.054359, R²=0.7060, MSE=0.7235, RMSE=0.8506, d̂=8.8179, σ_d=1.5781, SS=6.38, ROP=59.29, Estado=Óptimo
+
+==============================================================================
+PRODUCTO DE MUESTRA: IMP-002 - Impresora Térmica de Tickets 80mm USB/LAN
+Categoría: Periféricos POS | Stock Actual: 44 uds | Lead Time (L): 5 días | Z: 1.65
+------------------------------------------------------------------------------
+1. Medias de las variables (n = 84 días):
+   x̄ = (1 + 2 + ... + 84) / 84 = 42.5000
+   ȳ = (Σ y_i) / 84 = 728 / 84 = 8.6667 uds/día
+
+2. Cálculo de la pendiente (β₁) y del intercepto (β₀):
+   Σ (x_i - x̄)(y_i - ȳ) = 4466.0000
+   Σ (x_i - x̄)²         = 49385.0000
+   β₁ = 4466.0000 / 49385.0000 = 0.090432
+   β₀ = 8.6667 - (0.090432 * 42.5000) = 4.8233
+   Ecuación resultante: ŷ = 4.8233 + 0.090432 * x
+
+3. Proyección de demanda para las próximas 4 semanas (x = 85..112):
+   Día x=85: ŷ_85 = 4.8233 + (0.090432 * 85) = 12.5100 uds
+   Día x=112: ŷ_112 = 4.8233 + (0.090432 * 112) = 14.9517 uds
+   Demanda diaria promedio proyectada (d̂) = 13.7309 uds/día
+   Demanda total proyectada (28 días)     = 384.46 uds
+
+4. Métricas de validación estadística:
+   Σ (y_i - ŷ_i)² = 126.7949
+   Σ (y_i - ȳ)²   = 530.6667
+   MSE  = 126.7949 / 84 = 1.5095
+   RMSE = √(1.5095) = 1.2286 uds/día
+   R²   = 1 - (126.7949 / 530.6667) = 0.7611 (76.11%)
+
+5. Cálculo de Stock de Seguridad (SS) y Punto de Reorden (ROP):
+   Desviación estándar muestral diaria (σ_d) = 2.5286 uds/día
+   SS  = Z * σ_d * √L = 1.65 * 2.5286 * √5 = 9.33 uds
+   ROP = (d̂ * L) + SS = (13.7309 * 5) + 9.33 = 77.98 uds
+   Evaluación: Stock actual (44) frente a ROP (77.98) y SS (9.33) -> En Punto de Reorden
+
+==============================================================================
+PRODUCTO DE MUESTRA: TPV-001 - Terminal Punto de Venta Touch POS-15"
+Categoría: Terminales POS | Stock Actual: 86 uds | Lead Time (L): 6 días | Z: 1.65
+------------------------------------------------------------------------------
+1. Medias de las variables (n = 84 días):
+   x̄ = (1 + 2 + ... + 84) / 84 = 42.5000
+   ȳ = (Σ y_i) / 84 = 485 / 84 = 5.7738 uds/día
+
+2. Cálculo de la pendiente (β₁) y del intercepto (β₀):
+   Σ (x_i - x̄)(y_i - ȳ) = 2684.5000
+   Σ (x_i - x̄)²         = 49385.0000
+   β₁ = 2684.5000 / 49385.0000 = 0.054359
+   β₀ = 5.7738 - (0.054359 * 42.5000) = 3.4636
+   Ecuación resultante: ŷ = 3.4636 + 0.054359 * x
+
+3. Proyección de demanda para las próximas 4 semanas (x = 85..112):
+   Día x=85: ŷ_85 = 3.4636 + (0.054359 * 85) = 8.0841 uds
+   Día x=112: ŷ_112 = 3.4636 + (0.054359 * 112) = 9.5517 uds
+   Demanda diaria promedio proyectada (d̂) = 8.8179 uds/día
+   Demanda total proyectada (28 días)     = 246.90 uds
+
+4. Métricas de validación estadística:
+   Σ (y_i - ŷ_i)² = 60.7769
+   Σ (y_i - ȳ)²   = 206.7024
+   MSE  = 60.7769 / 84 = 0.7235
+   RMSE = √(0.7235) = 0.8506 uds/día
+   R²   = 1 - (60.7769 / 206.7024) = 0.7060 (70.60%)
+
+5. Cálculo de Stock de Seguridad (SS) y Punto de Reorden (ROP):
+   Desviación estándar muestral diaria (σ_d) = 1.5781 uds/día
+   SS  = Z * σ_d * √L = 1.65 * 1.5781 * √6 = 6.38 uds
+   ROP = (d̂ * L) + SS = (8.8179 * 6) + 6.38 = 59.29 uds
+   Evaluación: Stock actual (86) frente a ROP (59.29) y SS (6.38) -> Óptimo

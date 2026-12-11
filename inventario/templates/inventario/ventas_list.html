@@ -1,0 +1,106 @@
+{% extends "inventario/base_erp.html" %}
+
+{% block title %}Ventas | Inventario & Ventas IA{% endblock %}
+
+{% block control_panel %}
+<div class="bg-white border-b border-[#DEE2E6] px-4 sm:px-6 py-2.5">
+    <div class="max-w-[1440px] mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-2 text-sm text-slate-600">
+            <a href="{% url 'dashboard' %}" class="text-[#017E84] font-medium hover:underline">Inventario</a>
+            <span class="text-slate-400">/</span>
+            <span class="font-semibold text-slate-800">Órdenes de Venta</span>
+        </div>
+        <form method="get" class="flex items-center gap-2">
+            <input type="text" name="q" value="{{ query }}" placeholder="Buscar código, cliente o SKU..." class="border border-[#CED4DA] rounded px-2.5 py-1 text-xs focus:outline-none focus:border-[#714B67] min-w-[230px]">
+            <button type="submit" class="px-3 py-1 rounded border border-[#CED4DA] bg-white hover:bg-slate-50 text-xs font-medium">Buscar</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+    <div class="lg:col-span-8 erp-sheet overflow-hidden">
+        <div class="px-4 py-3 border-b border-[#DEE2E6] bg-[#F8F9FA] flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-800">Historial de Ventas</h2>
+            <span class="text-[11px] text-slate-500">Total registros: {{ page_obj.paginator.count }}</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full erp-list-table">
+                <thead>
+                    <tr>
+                        <th class="px-4 py-2.5 text-left">Código</th>
+                        <th class="px-3 py-2.5 text-left">Fecha</th>
+                        <th class="px-3 py-2.5 text-left">Cliente</th>
+                        <th class="px-3 py-2.5 text-left">Detalle</th>
+                        <th class="px-4 py-2.5 text-right">Total (Bs)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for venta in page_obj %}
+                    <tr>
+                        <td class="px-4 py-2.5">
+                            <a href="{% url 'venta_detail' venta.id %}" class="font-mono text-xs font-bold text-[#714B67] hover:underline">{{ venta.codigo }}</a>
+                        </td>
+                        <td class="px-3 py-2.5 text-xs text-slate-600">{{ venta.fecha|date:"d/m/Y H:i" }}</td>
+                        <td class="px-3 py-2.5 font-medium text-slate-800">{{ venta.cliente }}</td>
+                        <td class="px-3 py-2.5 text-xs text-slate-600">
+                            {% for det in venta.detalles.all %}
+                                <span class="inline-block mr-2">{{ det.producto.sku }} (x{{ det.cantidad }})</span>
+                            {% endfor %}
+                        </td>
+                        <td class="px-4 py-2.5 text-right font-bold text-slate-900">{{ venta.total }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="px-4 py-8 text-center text-slate-500">No existen ventas registradas.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if page_obj.paginator.num_pages > 1 %}
+        <div class="px-4 py-3 border-t border-[#DEE2E6] bg-[#F8F9FA] flex items-center justify-between text-xs">
+            <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+            <div class="space-x-2">
+                {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}" class="px-2.5 py-1 rounded border border-[#CED4DA] bg-white">Anterior</a>
+                {% endif %}
+                {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}" class="px-2.5 py-1 rounded border border-[#CED4DA] bg-white">Siguiente</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="lg:col-span-4 erp-sheet overflow-hidden">
+        <div class="px-4 py-2.5 border-b border-[#DEE2E6] bg-[#F8F9FA]">
+            <h3 class="text-xs font-bold uppercase tracking-wide text-[#714B67]">Nueva Venta</h3>
+        </div>
+        <form action="{% url 'registrar_venta' %}" method="post" class="p-4 space-y-3">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="/ventas/">
+            <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Producto</label>
+                <select name="producto_id" required class="w-full rounded border border-[#CED4DA] px-2.5 py-1.5 text-xs bg-white">
+                    {% for prod in productos %}
+                    <option value="{{ prod.id }}">[{{ prod.sku }}] {{ prod.nombre }} (Disp: {{ prod.stock_actual }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Cantidad</label>
+                <input type="number" name="cantidad" min="1" value="3" required class="w-full rounded border border-[#CED4DA] px-2.5 py-1.5 text-xs">
+            </div>
+            <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Cliente</label>
+                <input type="text" name="cliente" value="Comercial Andina SRL" class="w-full rounded border border-[#CED4DA] px-2.5 py-1.5 text-xs">
+            </div>
+            <button type="submit" class="w-full erp-btn-primary py-2 px-3 rounded text-xs font-semibold uppercase tracking-wide">
+                Registrar Venta
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,119 @@
+{% extends "inventario/base_erp.html" %}
+
+{% block title %}Movimientos de Almacén | Inventario & Ventas IA{% endblock %}
+
+{% block control_panel %}
+<div class="bg-white border-b border-[#DEE2E6] px-4 sm:px-6 py-2.5">
+    <div class="max-w-[1440px] mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex items-center gap-2 text-sm text-slate-600">
+            <a href="{% url 'dashboard' %}" class="text-[#017E84] font-medium hover:underline">Inventario</a>
+            <span class="text-slate-400">/</span>
+            <span class="font-semibold text-slate-800">Kardex de Movimientos</span>
+        </div>
+        <form method="get" class="flex flex-wrap items-center gap-2 text-xs">
+            <select name="producto_id" class="border border-[#CED4DA] rounded px-2.5 py-1 bg-white">
+                <option value="">Todos los productos</option>
+                {% for prod in productos %}
+                <option value="{{ prod.id }}" {% if filtro_producto == prod.id|stringformat:"s" %}selected{% endif %}>{{ prod.sku }} - {{ prod.nombre }}</option>
+                {% endfor %}
+            </select>
+            <select name="tipo" class="border border-[#CED4DA] rounded px-2.5 py-1 bg-white">
+                <option value="">Todos los tipos</option>
+                <option value="ENTRADA" {% if filtro_tipo == "ENTRADA" %}selected{% endif %}>Entrada</option>
+                <option value="SALIDA" {% if filtro_tipo == "SALIDA" %}selected{% endif %}>Salida</option>
+                <option value="AJUSTE" {% if filtro_tipo == "AJUSTE" %}selected{% endif %}>Ajuste</option>
+            </select>
+            <button type="submit" class="px-3 py-1 rounded border border-[#CED4DA] bg-white hover:bg-slate-50 font-medium">Filtrar</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+    <div class="lg:col-span-8 erp-sheet overflow-hidden">
+        <div class="px-4 py-3 border-b border-[#DEE2E6] bg-[#F8F9FA] flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-800">Bitácora de Almacén</h2>
+            <span class="text-[11px] text-slate-500">Registros: {{ page_obj.paginator.count }}</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full erp-list-table">
+                <thead>
+                    <tr>
+                        <th class="px-4 py-2.5 text-left">Fecha</th>
+                        <th class="px-3 py-2.5 text-left">Producto</th>
+                        <th class="px-3 py-2.5 text-center">Tipo</th>
+                        <th class="px-3 py-2.5 text-right">Cantidad</th>
+                        <th class="px-3 py-2.5 text-right">Saldo Ant.</th>
+                        <th class="px-3 py-2.5 text-right">Saldo Nuevo</th>
+                        <th class="px-4 py-2.5 text-left">Motivo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for mov in page_obj %}
+                    <tr>
+                        <td class="px-4 py-2.5 text-xs text-slate-600">{{ mov.fecha|date:"d/m/Y H:i" }}</td>
+                        <td class="px-3 py-2.5 font-mono text-xs font-semibold">{{ mov.producto.sku }}</td>
+                        <td class="px-3 py-2.5 text-center">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold {% if mov.tipo == 'ENTRADA' %}bg-emerald-100 text-emerald-800{% elif mov.tipo == 'SALIDA' %}bg-rose-100 text-rose-800{% else %}bg-slate-100 text-slate-700{% endif %}">
+                                {{ mov.tipo }}
+                            </span>
+                        </td>
+                        <td class="px-3 py-2.5 text-right font-semibold">{{ mov.cantidad }}</td>
+                        <td class="px-3 py-2.5 text-right text-slate-500">{{ mov.stock_anterior }}</td>
+                        <td class="px-3 py-2.5 text-right font-bold">{{ mov.stock_nuevo }}</td>
+                        <td class="px-4 py-2.5 text-xs text-slate-600">{{ mov.motivo }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="px-4 py-8 text-center text-slate-500">Sin movimientos con los filtros seleccionados.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if page_obj.paginator.num_pages > 1 %}
+        <div class="px-4 py-3 border-t border-[#DEE2E6] bg-[#F8F9FA] flex items-center justify-between text-xs">
+            <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+            <div class="space-x-2">
+                {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}&producto_id={{ filtro_producto }}&tipo={{ filtro_tipo }}" class="px-2.5 py-1 rounded border border-[#CED4DA] bg-white">Anterior</a>
+                {% endif %}
+                {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}&producto_id={{ filtro_producto }}&tipo={{ filtro_tipo }}" class="px-2.5 py-1 rounded border border-[#CED4DA] bg-white">Siguiente</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="lg:col-span-4 erp-sheet overflow-hidden">
+        <div class="px-4 py-2.5 border-b border-[#DEE2E6] bg-[#F8F9FA]">
+            <h3 class="text-xs font-bold uppercase tracking-wide text-[#017E84]">Registrar Recepción de Stock</h3>
+        </div>
+        <form action="{% url 'registrar_entrada' %}" method="post" class="p-4 space-y-3">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="/movimientos/">
+            <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Producto</label>
+                <select name="producto_id" required class="w-full rounded border border-[#CED4DA] px-2.5 py-1.5 text-xs bg-white">
+                    {% for prod in productos %}
+                    <option value="{{ prod.id }}">[{{ prod.sku }}] {{ prod.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Cantidad recibida</label>
+                <input type="number" name="cantidad" min="1" value="30" required class="w-full rounded border border-[#CED4DA] px-2.5 py-1.5 text-xs">
+            </div>
+            <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Motivo / Orden</label>
+                <input type="text" name="motivo" value="Ingreso por reposición" class="w-full rounded border border-[#CED4DA] px-2.5 py-1.5 text-xs">
+            </div>
+            <button type="submit" class="w-full erp-btn-teal py-2 px-3 rounded text-xs font-semibold uppercase tracking-wide">
+                Validar Ingreso
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

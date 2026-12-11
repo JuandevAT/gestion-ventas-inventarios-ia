@@ -1,0 +1,64 @@
+{% extends "inventario/base_erp.html" %}
+
+{% block title %}{{ venta.codigo }} | Detalle de Venta{% endblock %}
+
+{% block control_panel %}
+<div class="bg-white border-b border-[#DEE2E6] px-4 sm:px-6 py-2.5">
+    <div class="max-w-[1440px] mx-auto flex items-center justify-between">
+        <div class="flex items-center gap-2 text-sm text-slate-600">
+            <a href="{% url 'ventas_list' %}" class="text-[#017E84] font-medium hover:underline">Ventas</a>
+            <span class="text-slate-400">/</span>
+            <span class="font-semibold text-slate-800">{{ venta.codigo }}</span>
+        </div>
+        <a href="{% url 'ventas_list' %}" class="px-3 py-1.5 rounded text-xs font-medium border border-[#CED4DA] bg-white hover:bg-slate-50">
+            Volver a Ventas
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto erp-sheet p-6 space-y-5">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-[#DEE2E6] pb-4 gap-3">
+        <div>
+            <span class="text-[11px] uppercase font-bold text-[#714B67]">Orden de Venta Confirmada</span>
+            <h1 class="text-xl font-bold text-slate-900 font-mono">{{ venta.codigo }}</h1>
+        </div>
+        <div class="text-xs text-slate-600 sm:text-right">
+            <div><strong>Fecha:</strong> {{ venta.fecha|date:"d/m/Y H:i" }}</div>
+            <div><strong>Cliente:</strong> {{ venta.cliente }}</div>
+        </div>
+    </div>
+
+    <table class="min-w-full erp-list-table">
+        <thead>
+            <tr>
+                <th class="px-3 py-2 text-left">SKU</th>
+                <th class="px-3 py-2 text-left">Producto</th>
+                <th class="px-3 py-2 text-right">Cantidad</th>
+                <th class="px-3 py-2 text-right">Precio Unitario</th>
+                <th class="px-3 py-2 text-right">Subtotal (Bs)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for det in venta.detalles.all %}
+            <tr>
+                <td class="px-3 py-2 font-mono text-xs">{{ det.producto.sku }}</td>
+                <td class="px-3 py-2 font-medium">{{ det.producto.nombre }}</td>
+                <td class="px-3 py-2 text-right">{{ det.cantidad }}</td>
+                <td class="px-3 py-2 text-right">Bs {{ det.precio_unitario }}</td>
+                <td class="px-3 py-2 text-right font-semibold">Bs {{ det.subtotal }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="flex justify-between items-center pt-3 border-t border-[#DEE2E6]">
+        <span class="text-xs text-slate-500">{{ venta.observacion|default:"Transacción validada en inventario." }}</span>
+        <div class="text-right">
+            <span class="text-xs text-slate-500 block">Total Facturado</span>
+            <span class="text-xl font-bold text-[#714B67]">Bs {{ venta.total }}</span>
+        </div>
+    </div>
+</div>
+{% endblock %}
