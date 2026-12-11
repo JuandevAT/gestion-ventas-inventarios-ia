@@ -1,5 +1,6 @@
 import csv
 import json
+import math
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -36,10 +37,14 @@ def _obtener_prediccion_dict(prod: Producto) -> dict:
             'rmse': res.rmse,
             'r2': res.r2,
             'd_hat': res.d_hat,
+            'd_hat_entero': round(res.d_hat),
             'demanda_28d': res.demanda_total_proyectada,
+            'demanda_28d_entera': round(res.demanda_total_proyectada),
             'sigma_d': res.sigma_d,
             'ss': res.stock_seguridad,
+            'ss_entero': math.ceil(res.stock_seguridad),
             'rop': res.punto_reorden,
+            'rop_entero': math.ceil(res.punto_reorden),
             'estado': res.estado_alerta,
         }
     return {
@@ -49,10 +54,14 @@ def _obtener_prediccion_dict(prod: Producto) -> dict:
         'rmse': pred.rmse,
         'r2': pred.r2,
         'd_hat': pred.demanda_diaria_proyectada,
+        'd_hat_entero': round(pred.demanda_diaria_proyectada),
         'demanda_28d': pred.demanda_total_proyectada,
+        'demanda_28d_entera': round(pred.demanda_total_proyectada),
         'sigma_d': pred.desviacion_std_diaria,
         'ss': pred.stock_seguridad,
+        'ss_entero': math.ceil(pred.stock_seguridad),
         'rop': pred.punto_reorden,
+        'rop_entero': math.ceil(pred.punto_reorden),
         'estado': pred.estado_alerta,
     }
 
@@ -80,9 +89,13 @@ def _serializar_resultado(res) -> dict:
             'r2': round(res.r2, 4),
             'sigma_d': round(res.sigma_d, 4),
             'd_hat': round(res.d_hat, 4),
+            'd_hat_entero': round(res.d_hat),
             'demanda_total_proyectada': round(res.demanda_total_proyectada, 2),
+            'demanda_total_entera': round(res.demanda_total_proyectada),
             'stock_seguridad': round(res.stock_seguridad, 2),
+            'stock_seguridad_entero': math.ceil(res.stock_seguridad),
             'punto_reorden': round(res.punto_reorden, 2),
+            'punto_reorden_entero': math.ceil(res.punto_reorden),
             'estado_alerta': res.estado_alerta,
         },
     }
@@ -99,13 +112,13 @@ def dashboard(request):
         'stock_total': 0,
         'alertas_reorden': 0,
         'alertas_criticas': 0,
-        'demanda_28d_total': 0.0,
+        'demanda_28d_total': 0,
     }
 
     for prod in productos:
         pred_data = _obtener_prediccion_dict(prod)
         resumen['stock_total'] += prod.stock_actual
-        resumen['demanda_28d_total'] += pred_data['demanda_28d']
+        resumen['demanda_28d_total'] += pred_data['demanda_28d_entera']
         if pred_data['estado'] == PrediccionDemanda.ESTADO_REORDEN:
             resumen['alertas_reorden'] += 1
         elif pred_data['estado'] == PrediccionDemanda.ESTADO_CRITICO:
@@ -130,8 +143,8 @@ def dashboard(request):
         'labels': [f'{fila["producto"].sku}' for fila in filas_inventario],
         'nombres': [fila['producto'].nombre for fila in filas_inventario],
         'stock': [fila['producto'].stock_actual for fila in filas_inventario],
-        'rop': [round(fila['prediccion']['rop'], 2) for fila in filas_inventario],
-        'ss': [round(fila['prediccion']['ss'], 2) for fila in filas_inventario],
+        'rop': [fila['prediccion']['rop_entero'] for fila in filas_inventario],
+        'ss': [fila['prediccion']['ss_entero'] for fila in filas_inventario],
     }
 
     ultimas_ventas = Venta.objects.prefetch_related('detalles__producto').order_by('-fecha', '-id')[:8]

@@ -1,3 +1,5 @@
+import math
+
 from .models import PrediccionDemanda, Producto
 
 
@@ -19,6 +21,8 @@ def alertas_inventario(request):
                     'estado': pred.estado_alerta,
                     'rop': pred.punto_reorden,
                     'ss': pred.stock_seguridad,
+                    'rop_entero': math.ceil(pred.punto_reorden),
+                    'ss_entero': math.ceil(pred.stock_seguridad),
                 }
             )
 

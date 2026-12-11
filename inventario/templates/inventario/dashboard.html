@@ -66,7 +66,7 @@
         </div>
         <div>
             <p class="text-[11px] font-semibold uppercase text-slate-500">Artículos Activos</p>
-            <p class="text-xl font-bold text-slate-800">{{ resumen.total_productos }} <span class="text-xs font-normal text-slate-400">líneas POS</span></p>
+            <p class="text-xl font-bold text-slate-800">{{ resumen.total_productos }} <span class="text-xs font-normal text-slate-400">productos</span></p>
         </div>
     </a>
 
@@ -106,7 +106,7 @@
             </svg>
         </div>
         <div>
-            <p class="text-[11px] font-semibold uppercase text-slate-500">Demanda Proyectada (28d)</p>
+            <p class="text-[11px] font-semibold uppercase text-slate-500">Demanda Estimada (Próx. 28 días)</p>
             <p class="text-xl font-bold text-[#714B67]">{{ resumen.demanda_28d_total|floatformat:0 }} <span class="text-xs font-normal text-slate-400">unidades</span></p>
         </div>
     </a>
@@ -118,7 +118,7 @@
         <div class="px-4 py-3 border-b border-[#DEE2E6] bg-[#F8F9FA] flex items-center justify-between">
             <div>
                 <h2 class="text-sm font-bold text-slate-800">Control de Existencias e Indicadores de Reposición</h2>
-                <p class="text-[11px] text-slate-500">Ventana histórica analizada: 84 días • Nivel de servicio Z = 1.65</p>
+                <p class="text-[11px] text-slate-500">Historial analizado: últimos 84 días • Nivel de confianza contra agotamiento: 95%</p>
             </div>
             <a href="{% url 'exportar_predicciones_csv' %}" class="text-[11px] px-2.5 py-1 rounded bg-white border border-[#CED4DA] hover:bg-slate-50 text-slate-700 font-medium">
                 Exportar CSV
@@ -129,12 +129,12 @@
             <table class="min-w-full erp-list-table">
                 <thead>
                     <tr>
-                        <th class="px-4 py-2.5 text-left">Referencia Interna / Producto</th>
-                        <th class="px-3 py-2.5 text-right">A la mano</th>
-                        <th class="px-3 py-2.5 text-right">d̂/día</th>
-                        <th class="px-3 py-2.5 text-right">SS</th>
-                        <th class="px-3 py-2.5 text-right">ROP</th>
-                        <th class="px-3 py-2.5 text-right">R²</th>
+                        <th class="px-4 py-2.5 text-left">Código / Producto</th>
+                        <th class="px-3 py-2.5 text-right">Stock Actual</th>
+                        <th class="px-3 py-2.5 text-right" title="Demanda diaria promedio estimada para las próximas 4 semanas (d̂)">Venta Est./Día</th>
+                        <th class="px-3 py-2.5 text-right" title="Reserva mínima recomendada ante variaciones inesperadas de venta (SS)">Stock de Seguridad</th>
+                        <th class="px-3 py-2.5 text-right" title="Nivel de existencias en el que se debe solicitar mercadería al proveedor (ROP)">Punto de Reorden</th>
+                        <th class="px-3 py-2.5 text-right" title="Precisión del ajuste de tendencia R² (valores cercanos a 1 indican mayor confiabilidad)">Precisión del Modelo</th>
                         <th class="px-3 py-2.5 text-center">Estado</th>
                         <th class="px-3 py-2.5 text-center">Acción</th>
                     </tr>
@@ -150,13 +150,13 @@
                                 <a href="{% url 'producto_edit' fila.producto.id %}" class="font-semibold text-slate-800 hover:text-[#714B67]">{{ fila.producto.nombre }}</a>
                             </div>
                             <div class="text-[11px] text-slate-500 mt-0.5">
-                                {{ fila.producto.categoria }} • Lead Time: {{ fila.producto.lead_time_dias }} días • Precio: Bs {{ fila.producto.precio_unitario }}
+                                {{ fila.producto.categoria }} • Tiempo de entrega: {{ fila.producto.lead_time_dias }} días • Precio: Bs {{ fila.producto.precio_unitario }}
                             </div>
                         </td>
                         <td class="px-3 py-2.5 text-right font-bold text-slate-900">{{ fila.producto.stock_actual }}</td>
-                        <td class="px-3 py-2.5 text-right text-slate-700">{{ fila.prediccion.d_hat|floatformat:2 }}</td>
-                        <td class="px-3 py-2.5 text-right text-slate-700">{{ fila.prediccion.ss|floatformat:1 }}</td>
-                        <td class="px-3 py-2.5 text-right font-bold text-[#017E84]">{{ fila.prediccion.rop|floatformat:1 }}</td>
+                        <td class="px-3 py-2.5 text-right text-slate-700">{{ fila.prediccion.d_hat_entero }}</td>
+                        <td class="px-3 py-2.5 text-right text-slate-700">{{ fila.prediccion.ss_entero }}</td>
+                        <td class="px-3 py-2.5 text-right font-bold text-[#017E84]">{{ fila.prediccion.rop_entero }}</td>
                         <td class="px-3 py-2.5 text-right text-slate-600">{{ fila.prediccion.r2|floatformat:3 }}</td>
                         <td class="px-3 py-2.5 text-center">
                             {% if fila.prediccion.estado == 'Óptimo' %}
@@ -206,12 +206,12 @@
                 </div>
                 <div class="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-slate-100 text-[11px]">
                     <div>
-                        <span class="text-slate-400 block">A la mano</span>
+                        <span class="text-slate-400 block">Stock Actual</span>
                         <span class="font-bold text-slate-800">{{ fila.producto.stock_actual }} uds</span>
                     </div>
                     <div>
-                        <span class="text-slate-400 block">ROP / SS</span>
-                        <span class="font-bold text-[#017E84]">{{ fila.prediccion.rop|floatformat:1 }} / {{ fila.prediccion.ss|floatformat:1 }}</span>
+                        <span class="text-slate-400 block">Reorden / Seguridad</span>
+                        <span class="font-bold text-[#017E84]">{{ fila.prediccion.rop_entero }} / {{ fila.prediccion.ss_entero }} uds</span>
                     </div>
                     <div class="text-right">
                         <button type="button" onclick="seleccionarProducto({{ fila.producto.id }})" class="text-[#714B67] font-semibold hover:underline mt-2">
@@ -238,7 +238,7 @@
                     <select name="producto_id" required class="w-full rounded border border-[#CED4DA] px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#714B67] bg-white">
                         {% for prod in productos %}
                         <option value="{{ prod.id }}" {% if producto_activo and prod.id == producto_activo.id %}selected{% endif %}>
-                            [{{ prod.sku }}] {{ prod.nombre }} (Disp: {{ prod.stock_actual }})
+                            [{{ prod.sku }}] {{ prod.nombre }} (Stock: {{ prod.stock_actual }} uds)
                         </option>
                         {% endfor %}
                     </select>
@@ -328,33 +328,33 @@
                 </div>
 
                 <div class="mt-3 p-3 rounded bg-[#F8F9FA] border border-[#DEE2E6] font-mono">
-                    <div class="text-[10px] uppercase text-slate-500 font-sans font-semibold mb-1">Ecuación de Regresión Lineal</div>
+                    <div class="text-[10px] uppercase text-slate-500 font-sans font-semibold mb-1">Fórmula de Tendencia de Ventas (Regresión Lineal)</div>
                     <div id="math-ecuacion" class="text-sm font-bold text-[#714B67]"></div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2.5 mt-3 text-xs">
-                    <div class="p-2.5 rounded border border-[#DEE2E6] bg-white">
-                        <span class="text-[11px] text-slate-500 block">Coeficiente R²</span>
+                    <div class="p-2.5 rounded border border-[#DEE2E6] bg-white" title="Qué tan bien se ajusta el modelo a las ventas reales (más cercano a 1 = mayor precisión)">
+                        <span class="text-[11px] text-slate-500 block">Precisión del Modelo (R²)</span>
                         <span id="math-r2" class="text-sm font-bold text-slate-900"></span>
                     </div>
-                    <div class="p-2.5 rounded border border-[#DEE2E6] bg-white">
-                        <span class="text-[11px] text-slate-500 block">Error RMSE / MSE</span>
+                    <div class="p-2.5 rounded border border-[#DEE2E6] bg-white" title="Margen de error promedio diario en unidades (RMSE / MSE)">
+                        <span class="text-[11px] text-slate-500 block">Margen de Error Diario</span>
                         <span id="math-error" class="text-sm font-bold text-slate-900"></span>
                     </div>
-                    <div class="p-2.5 rounded border border-[#DEE2E6] bg-white">
-                        <span class="text-[11px] text-slate-500 block">Demanda Proy. (d̂ / 28d)</span>
+                    <div class="p-2.5 rounded border border-[#DEE2E6] bg-white" title="Promedio de venta diaria estimado y total proyectado en 28 días">
+                        <span class="text-[11px] text-slate-500 block">Venta Estimada (Día / 28 días)</span>
                         <span id="math-demanda" class="text-sm font-bold text-[#017E84]"></span>
                     </div>
-                    <div class="p-2.5 rounded border border-[#DEE2E6] bg-white">
-                        <span class="text-[11px] text-slate-500 block">Desv. Estándar (σd)</span>
+                    <div class="p-2.5 rounded border border-[#DEE2E6] bg-white" title="Qué tanto varían las ventas de un día a otro (Desviación estándar)">
+                        <span class="text-[11px] text-slate-500 block">Variabilidad Diaria</span>
                         <span id="math-sigma" class="text-sm font-bold text-slate-900"></span>
                     </div>
-                    <div class="p-2.5 rounded border border-amber-200 bg-amber-50/60">
-                        <span class="text-[11px] text-amber-800 block">Stock de Seguridad (SS)</span>
+                    <div class="p-2.5 rounded border border-amber-200 bg-amber-50/60" title="Reserva mínima recomendada para evitar faltantes ante imprevistos">
+                        <span class="text-[11px] text-amber-800 block">Stock de Seguridad (Mínimo)</span>
                         <span id="math-ss" class="text-sm font-bold text-amber-900"></span>
                     </div>
-                    <div class="p-2.5 rounded border border-[#714B67]/30 bg-[#714B67]/5">
-                        <span class="text-[11px] text-[#714B67] block">Punto de Reorden (ROP)</span>
+                    <div class="p-2.5 rounded border border-[#714B67]/30 bg-[#714B67]/5" title="Cantidad de stock en la cual conviene realizar un nuevo pedido al proveedor">
+                        <span class="text-[11px] text-[#714B67] block">Punto de Reorden (Pedir al llegar a)</span>
                         <span id="math-rop" class="text-sm font-bold text-[#714B67]"></span>
                     </div>
                 </div>
@@ -368,8 +368,8 @@
 <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
     <div class="lg:col-span-6 erp-sheet overflow-hidden">
         <div class="px-4 py-3 border-b border-[#DEE2E6] bg-[#F8F9FA]">
-            <h2 class="text-sm font-bold text-slate-800">Comparativa de Stock Actual vs. ROP y SS</h2>
-            <p class="text-[11px] text-slate-500">Evaluación visual de umbrales de abastecimiento por SKU</p>
+            <h2 class="text-sm font-bold text-slate-800">Comparativa: Stock Actual vs. Niveles de Reposición</h2>
+            <p class="text-[11px] text-slate-500">Evaluación visual de existencias frente al Punto de Reorden y Stock de Seguridad por producto</p>
         </div>
         <div class="p-4 h-72">
             <canvas id="graficoComparativa"></canvas>
@@ -379,16 +379,16 @@
     <div id="chatter-movimientos" class="lg:col-span-6 erp-sheet overflow-hidden">
         <div class="px-4 py-3 border-b border-[#DEE2E6] bg-[#F8F9FA] flex items-center justify-between">
             <div>
-                <h2 class="text-sm font-bold text-slate-800">Chatter de Trazabilidad de Almacén</h2>
+                <h2 class="text-sm font-bold text-slate-800">Historial Reciente de Almacén</h2>
                 <p class="text-[11px] text-slate-500">Registro cronológico de entradas, salidas y ajustes</p>
             </div>
-            <a href="{% url 'movimientos_list' %}" class="text-[11px] text-[#017E84] font-semibold hover:underline">Ver Kardex completo →</a>
+            <a href="{% url 'movimientos_list' %}" class="text-[11px] text-[#017E84] font-semibold hover:underline">Ver historial completo →</a>
         </div>
         <div class="p-4 space-y-3 max-h-72 overflow-y-auto bg-white">
             {% for mov in ultimos_movimientos %}
             <div class="flex items-start gap-3 pb-3 border-b border-slate-100 last:border-b-0 last:pb-0">
                 <div class="w-7 h-7 rounded flex items-center justify-center text-[11px] font-bold shrink-0 {% if mov.tipo == 'ENTRADA' %}bg-[#017E84] text-white{% else %}bg-[#714B67] text-white{% endif %}">
-                    {% if mov.tipo == 'ENTRADA' %}IN{% else %}OUT{% endif %}
+                    {% if mov.tipo == 'ENTRADA' %}ENT{% else %}SAL{% endif %}
                 </div>
                 <div class="flex-1 min-w-0">
                     <div class="flex items-center justify-between gap-2">
@@ -482,12 +482,12 @@
             `ŷ = ${m.beta_0.toFixed(4)} ${signo} ${Math.abs(m.beta_1).toFixed(4)}·x`;
         document.getElementById('math-r2').textContent = m.r2.toFixed(4);
         document.getElementById('math-error').textContent = `${m.rmse.toFixed(2)} / ${m.mse.toFixed(2)}`;
-        document.getElementById('math-demanda').textContent = `${m.d_hat.toFixed(2)} / ${m.demanda_total_proyectada.toFixed(0)} uds`;
+        document.getElementById('math-demanda').textContent = `${m.d_hat_entero} / ${m.demanda_total_entera} uds`;
         document.getElementById('math-sigma').textContent = m.sigma_d.toFixed(2);
-        document.getElementById('math-ss').textContent = `${m.stock_seguridad.toFixed(2)} uds`;
-        document.getElementById('math-rop').textContent = `${m.punto_reorden.toFixed(2)} uds`;
+        document.getElementById('math-ss').textContent = `${m.stock_seguridad_entero} uds`;
+        document.getElementById('math-rop').textContent = `${m.punto_reorden_entero} uds`;
         document.getElementById('math-parametros-base').textContent =
-            `Stock actual: ${p.stock_actual} uds • Lead Time L=${p.lead_time_dias} días • Factor Z=${p.nivel_servicio_z}`;
+            `Stock actual: ${p.stock_actual} uds • Tiempo de entrega del proveedor: ${p.lead_time_dias} días • Factor de confianza (Z): ${p.nivel_servicio_z}`;
 
         const badge = document.getElementById('math-estado-badge');
         badge.textContent = m.estado_alerta;
@@ -574,12 +574,12 @@
                         backgroundColor: '#017E84'
                     },
                     {
-                        label: 'Punto de Reorden (ROP)',
+                        label: 'Nivel para Pedir (Punto de Reorden)',
                         data: comparativaData.rop,
                         backgroundColor: '#F0AD4E'
                     },
                     {
-                        label: 'Stock de Seguridad (SS)',
+                        label: 'Reserva Mínima (Stock de Seguridad)',
                         data: comparativaData.ss,
                         backgroundColor: '#DC3545'
                     }

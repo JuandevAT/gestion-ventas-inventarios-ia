@@ -77,12 +77,12 @@
                             <span class="font-medium">Ventas</span>
                         </a>
                         <a href="{% url 'movimientos_list' %}" class="p-2 rounded hover:bg-slate-100 flex flex-col items-center gap-1">
-                            <span class="w-9 h-9 rounded bg-amber-600 text-white flex items-center justify-center font-bold">KD</span>
-                            <span class="font-medium">Kardex</span>
+                            <span class="w-9 h-9 rounded bg-amber-600 text-white flex items-center justify-center font-bold">MV</span>
+                            <span class="font-medium">Movimientos</span>
                         </a>
                         <a href="{% url 'predicciones_list' %}" class="p-2 rounded hover:bg-slate-100 flex flex-col items-center gap-1">
                             <span class="w-9 h-9 rounded bg-emerald-600 text-white flex items-center justify-center font-bold">IA</span>
-                            <span class="font-medium">Modelos IA</span>
+                            <span class="font-medium">Predicciones</span>
                         </a>
                         <a href="/admin/" class="p-2 rounded hover:bg-slate-100 flex flex-col items-center gap-1">
                             <span class="w-9 h-9 rounded bg-slate-700 text-white flex items-center justify-center font-bold">AD</span>
@@ -149,7 +149,7 @@
                                 </span>
                             </div>
                             <div class="text-[11px] text-slate-500 mt-0.5">
-                                Stock: <strong>{{ item.producto.stock_actual }}</strong> • ROP: {{ item.rop|floatformat:1 }} • SS: {{ item.ss|floatformat:1 }}
+                                Stock actual: <strong>{{ item.producto.stock_actual }}</strong> • Reorden: {{ item.rop_entero }} • Seguridad: {{ item.ss_entero }}
                             </div>
                         </a>
                         {% empty %}

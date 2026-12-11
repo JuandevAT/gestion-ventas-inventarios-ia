@@ -8,7 +8,7 @@
         <div class="flex items-center gap-2 text-sm text-slate-600">
             <a href="{% url 'dashboard' %}" class="text-[#017E84] font-medium hover:underline">Inventario</a>
             <span class="text-slate-400">/</span>
-            <span class="font-semibold text-slate-800">Kardex de Movimientos</span>
+            <span class="font-semibold text-slate-800">Historial de Movimientos (Kardex)</span>
         </div>
         <form method="get" class="flex flex-wrap items-center gap-2 text-xs">
             <select name="producto_id" class="border border-[#CED4DA] rounded px-2.5 py-1 bg-white">
@@ -44,8 +44,8 @@
                         <th class="px-3 py-2.5 text-left">Producto</th>
                         <th class="px-3 py-2.5 text-center">Tipo</th>
                         <th class="px-3 py-2.5 text-right">Cantidad</th>
-                        <th class="px-3 py-2.5 text-right">Saldo Ant.</th>
-                        <th class="px-3 py-2.5 text-right">Saldo Nuevo</th>
+                        <th class="px-3 py-2.5 text-right">Stock Anterior</th>
+                        <th class="px-3 py-2.5 text-right">Stock Resultante</th>
                         <th class="px-4 py-2.5 text-left">Motivo</th>
                     </tr>
                 </thead>

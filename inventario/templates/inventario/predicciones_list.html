@@ -20,7 +20,7 @@
         <div class="flex items-center gap-2 text-sm text-slate-600">
             <a href="{% url 'dashboard' %}" class="text-[#017E84] font-medium hover:underline">Inventario</a>
             <span class="text-slate-400">/</span>
-            <span class="font-semibold text-slate-800">Modelos de Regresión Lineal</span>
+            <span class="font-semibold text-slate-800">Pronósticos de Demanda y Reposición</span>
         </div>
     </div>
 </div>
@@ -29,21 +29,21 @@
 {% block content %}
 <div class="erp-sheet overflow-hidden">
     <div class="px-4 py-3 border-b border-[#DEE2E6] bg-[#F8F9FA]">
-        <h2 class="text-sm font-bold text-slate-800">Parámetros Vigentes de Regresión Lineal y Reposición</h2>
+        <h2 class="text-sm font-bold text-slate-800">Indicadores de Tendencia y Reposición por Producto</h2>
     </div>
     <div class="overflow-x-auto">
         <table class="min-w-full erp-list-table">
             <thead>
                 <tr>
                     <th class="px-4 py-2.5 text-left">Producto</th>
-                    <th class="px-3 py-2.5 text-left">Ecuación ŷ = β₀ + β₁x</th>
-                    <th class="px-3 py-2.5 text-right">R²</th>
-                    <th class="px-3 py-2.5 text-right">RMSE</th>
-                    <th class="px-3 py-2.5 text-right">d̂/día</th>
-                    <th class="px-3 py-2.5 text-right">Proy. 28d</th>
-                    <th class="px-3 py-2.5 text-right">SS</th>
-                    <th class="px-3 py-2.5 text-right">ROP</th>
-                    <th class="px-3 py-2.5 text-right">Stock</th>
+                    <th class="px-3 py-2.5 text-left" title="Fórmula de regresión lineal: y = base + crecimiento diario × día">Fórmula de Tendencia</th>
+                    <th class="px-3 py-2.5 text-right" title="Coeficiente R² (0 a 1): indica qué tan bien se ajusta el modelo a las ventas reales">Precisión del Modelo</th>
+                    <th class="px-3 py-2.5 text-right" title="Margen de error promedio diario en unidades (RMSE)">Error Promedio / Día</th>
+                    <th class="px-3 py-2.5 text-right" title="Demanda diaria promedio estimada para las próximas 4 semanas">Venta Est. / Día</th>
+                    <th class="px-3 py-2.5 text-right" title="Total de unidades estimadas para los próximos 28 días">Demanda Próx. 28 Días</th>
+                    <th class="px-3 py-2.5 text-right" title="Reserva mínima recomendada para absorber variaciones de demanda (SS)">Stock de Seguridad</th>
+                    <th class="px-3 py-2.5 text-right" title="Nivel de existencias en el que se sugiere emitir un pedido al proveedor (ROP)">Punto de Reorden</th>
+                    <th class="px-3 py-2.5 text-right">Stock Actual</th>
                     <th class="px-4 py-2.5 text-center">Estado</th>
                 </tr>
             </thead>
@@ -54,10 +54,10 @@
                     <td class="px-3 py-2.5 font-mono text-xs text-[#714B67]">ŷ = {{ fila.prediccion.beta_0|floatformat:3 }} + {{ fila.prediccion.beta_1|floatformat:4 }}x</td>
                     <td class="px-3 py-2.5 text-right">{{ fila.prediccion.r2|floatformat:4 }}</td>
                     <td class="px-3 py-2.5 text-right">{{ fila.prediccion.rmse|floatformat:3 }}</td>
-                    <td class="px-3 py-2.5 text-right">{{ fila.prediccion.d_hat|floatformat:2 }}</td>
-                    <td class="px-3 py-2.5 text-right">{{ fila.prediccion.demanda_28d|floatformat:1 }}</td>
-                    <td class="px-3 py-2.5 text-right">{{ fila.prediccion.ss|floatformat:2 }}</td>
-                    <td class="px-3 py-2.5 text-right font-bold text-[#017E84]">{{ fila.prediccion.rop|floatformat:2 }}</td>
+                    <td class="px-3 py-2.5 text-right">{{ fila.prediccion.d_hat_entero }}</td>
+                    <td class="px-3 py-2.5 text-right">{{ fila.prediccion.demanda_28d_entera }}</td>
+                    <td class="px-3 py-2.5 text-right">{{ fila.prediccion.ss_entero }}</td>
+                    <td class="px-3 py-2.5 text-right font-bold text-[#017E84]">{{ fila.prediccion.rop_entero }}</td>
                     <td class="px-3 py-2.5 text-right font-bold">{{ fila.producto.stock_actual }}</td>
                     <td class="px-4 py-2.5 text-center">
                         <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold {% if fila.prediccion.estado == 'Óptimo' %}bg-emerald-100 text-emerald-800{% elif fila.prediccion.estado == 'En Punto de Reorden' %}bg-amber-100 text-amber-800{% else %}bg-rose-100 text-rose-800{% endif %}">

@@ -22,19 +22,19 @@ class ProductoForm(forms.ModelForm):
             'sku': forms.TextInput(
                 attrs={
                     'class': 'w-full rounded border border-[#CED4DA] px-3 py-2 text-xs focus:outline-none focus:border-[#714B67]',
-                    'placeholder': 'Ej. TPV-006',
+                    'placeholder': 'Ej. VND-PLUS',
                 }
             ),
             'nombre': forms.TextInput(
                 attrs={
                     'class': 'w-full rounded border border-[#CED4DA] px-3 py-2 text-xs focus:outline-none focus:border-[#714B67]',
-                    'placeholder': 'Nombre comercial del equipo o insumo',
+                    'placeholder': 'Nombre comercial del equipo o producto',
                 }
             ),
             'categoria': forms.TextInput(
                 attrs={
                     'class': 'w-full rounded border border-[#CED4DA] px-3 py-2 text-xs focus:outline-none focus:border-[#714B67]',
-                    'placeholder': 'Ej. Terminales POS',
+                    'placeholder': 'Ej. Equipos',
                 }
             ),
             'precio_unitario': forms.NumberInput(

@@ -182,8 +182,10 @@ def main():
     productos = list(Producto.objects.filter(activo=True).order_by('sku'))
     resultados = {prod.sku: calcular_prediccion_producto(prod) for prod in productos}
 
-    muestra_skus = ['IMP-002', 'TPV-001']
+    muestra_skus = ['VND-MINI', 'VND-PRO']
     resultados_muestra = [resultados[sku] for sku in muestra_skus if sku in resultados]
+    if not resultados_muestra:
+        resultados_muestra = list(resultados.values())[:2]
 
     reportes_dir = Path(__file__).resolve().parent / 'reportes'
     reportes_dir.mkdir(exist_ok=True)

@@ -29,13 +29,13 @@
         <table class="min-w-full erp-list-table">
             <thead>
                 <tr>
-                    <th class="px-4 py-2.5 text-left">SKU</th>
+                    <th class="px-4 py-2.5 text-left">Código (SKU)</th>
                     <th class="px-3 py-2.5 text-left">Producto</th>
                     <th class="px-3 py-2.5 text-left">Categoría</th>
                     <th class="px-3 py-2.5 text-right">Precio (Bs)</th>
-                    <th class="px-3 py-2.5 text-right">Stock</th>
-                    <th class="px-3 py-2.5 text-right">Lead Time</th>
-                    <th class="px-3 py-2.5 text-right">ROP</th>
+                    <th class="px-3 py-2.5 text-right">Stock Actual</th>
+                    <th class="px-3 py-2.5 text-right">Tiempo de Entrega</th>
+                    <th class="px-3 py-2.5 text-right" title="Nivel mínimo de existencias sugerido para emitir un nuevo pedido al proveedor">Punto de Reorden</th>
                     <th class="px-3 py-2.5 text-center">Estado</th>
                     <th class="px-3 py-2.5 text-center">Activo</th>
                     <th class="px-4 py-2.5 text-right">Acciones</th>
@@ -50,7 +50,7 @@
                     <td class="px-3 py-2.5 text-right">{{ fila.producto.precio_unitario }}</td>
                     <td class="px-3 py-2.5 text-right font-bold">{{ fila.producto.stock_actual }}</td>
                     <td class="px-3 py-2.5 text-right">{{ fila.producto.lead_time_dias }} d</td>
-                    <td class="px-3 py-2.5 text-right font-semibold text-[#017E84]">{{ fila.prediccion.rop|floatformat:1 }}</td>
+                    <td class="px-3 py-2.5 text-right font-semibold text-[#017E84]">{{ fila.prediccion.rop_entero }}</td>
                     <td class="px-3 py-2.5 text-center">
                         {% if fila.prediccion.estado == 'Óptimo' %}
                         <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">Óptimo</span>

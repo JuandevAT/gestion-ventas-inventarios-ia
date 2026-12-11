@@ -85,7 +85,7 @@
                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">Producto</label>
                 <select name="producto_id" required class="w-full rounded border border-[#CED4DA] px-2.5 py-1.5 text-xs bg-white">
                     {% for prod in productos %}
-                    <option value="{{ prod.id }}">[{{ prod.sku }}] {{ prod.nombre }} (Disp: {{ prod.stock_actual }})</option>
+                    <option value="{{ prod.id }}">[{{ prod.sku }}] {{ prod.nombre }} (Stock: {{ prod.stock_actual }} uds)</option>
                     {% endfor %}
                 </select>
             </div>
