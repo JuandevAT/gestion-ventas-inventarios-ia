@@ -215,3 +215,51 @@ class OperacionesYAutenticacionTests(TestCase):
         )
         self.assertEqual(resp_api.status_code, 200)
         self.assertIn('punto_reorden', resp_api.json()['metricas'])
+
+    def test_eliminar_producto_con_ventas_lo_desactiva_y_filtros_kardex(self):
+        self.client.force_login(self.user)
+        registrar_venta_rapida(self.producto.id, cantidad=2, cliente='Auditoria')
+        registrar_entrada_inventario(self.producto.id, cantidad=5, motivo='Reposicion')
+
+        # Producto con ventas: ProtectedError debe marcarlo inactivo sin borrarlo
+        resp_del = self.client.post(reverse('producto_delete', args=[self.producto.id]))
+        self.assertEqual(resp_del.status_code, 302)
+        self.producto.refresh_from_db()
+        self.assertFalse(self.producto.activo)
+
+        # Filtros en movimientos_list
+        resp_mov_ent = self.client.get(
+            reverse('movimientos_list'),
+            {'producto_id': self.producto.id, 'tipo': MovimientoInventario.TIPO_ENTRADA},
+        )
+        self.assertEqual(resp_mov_ent.status_code, 200)
+        self.assertContains(resp_mov_ent, 'Reposicion')
+
+        resp_mov_sal = self.client.get(
+            reverse('movimientos_list'),
+            {'producto_id': self.producto.id, 'tipo': MovimientoInventario.TIPO_SALIDA},
+        )
+        self.assertEqual(resp_mov_sal.status_code, 200)
+        self.assertContains(resp_mov_sal, 'Salida por venta')
+
+    def test_producto_sin_ventas_y_stock_cero_estado_critico(self):
+        self.client.force_login(self.user)
+        resp_create = self.client.post(
+            reverse('producto_create'),
+            {
+                'sku': 'ZERO-01',
+                'nombre': 'Equipo Sin Historial',
+                'categoria': 'Equipos',
+                'precio_unitario': '250.00',
+                'stock_actual': 0,
+                'lead_time_dias': 3,
+                'nivel_servicio_z': 1.65,
+                'activo': True,
+            },
+        )
+        self.assertEqual(resp_create.status_code, 302)
+        prod_zero = Producto.objects.get(sku='ZERO-01')
+        self.assertEqual(prod_zero.ultima_prediccion.estado_alerta, PrediccionDemanda.ESTADO_CRITICO)
+        resp_api = self.client.get(reverse('api_prediccion_producto', args=[prod_zero.id]))
+        self.assertEqual(resp_api.status_code, 200)
+        self.assertEqual(resp_api.json()['metricas']['d_hat'], 0.0)

@@ -15,6 +15,7 @@ pip install -r requirements.txt
 ```bash
 python manage.py migrate
 python seed_data.py
+python manage.py createsuperuser
 ```
 
 ## Ejecución del Servidor Web
